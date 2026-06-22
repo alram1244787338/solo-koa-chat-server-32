@@ -12,19 +12,38 @@ const {
 const HEARTBEAT_CHECK_INTERVAL = 30000;
 const HEARTBEAT_TIMEOUT = 60000;
 
+const MAX_ROOM_NAME_LENGTH = 50;
+const MAX_USERNAME_LENGTH = 30;
+
 const handleJoin = (ws, data) => {
-  const { roomId, username } = data;
+  const { roomId, roomName, username } = data;
   if (!roomId || !username) {
     ws.send(JSON.stringify({ type: 'error', message: 'roomId and username are required' }));
     return;
   }
 
-  const room = joinRoom(roomId, ws, username);
+  const actualRoomName = (roomName || roomId).toString();
+  const actualUsername = username.toString();
+
+  if (actualRoomName.length > MAX_ROOM_NAME_LENGTH) {
+    ws.send(JSON.stringify({ type: 'error', message: `roomName too long (max ${MAX_ROOM_NAME_LENGTH})` }));
+    return;
+  }
+  if (actualUsername.length > MAX_USERNAME_LENGTH) {
+    ws.send(JSON.stringify({ type: 'error', message: `username too long (max ${MAX_USERNAME_LENGTH})` }));
+    return;
+  }
+
+  const room = joinRoom(roomId, ws, actualUsername, actualRoomName);
+  if (!room) {
+    ws.send(JSON.stringify({ type: 'error', message: 'Invalid room or username' }));
+    return;
+  }
 
   ws.send(JSON.stringify({
     type: 'joined',
     roomId,
-    username,
+    username: actualUsername,
     users: getRoomUsers(roomId),
     timestamp: Date.now(),
   }));
@@ -33,13 +52,13 @@ const handleJoin = (ws, data) => {
     type: 'system',
     action: 'user_join',
     roomId,
-    username,
+    username: actualUsername,
     users: getRoomUsers(roomId),
-    message: `${username} 加入了房间`,
+    message: `${actualUsername} 加入了房间`,
     timestamp: Date.now(),
   }, ws);
 
-  console.log(`[WS] ${username} joined room ${roomId}`);
+  console.log(`[WS] ${actualUsername} joined room ${roomId}`);
 };
 
 const handleLeave = (ws, data) => {
@@ -132,7 +151,9 @@ const handleConnection = (ws) => {
           ws.send(JSON.stringify({ type: 'error', message: `Unknown type: ${type}` }));
       }
     } catch (err) {
-      ws.send(JSON.stringify({ type: 'error', message: 'Invalid JSON format' }));
+      try {
+        ws.send(JSON.stringify({ type: 'error', message: 'Invalid JSON' }));
+      } catch (sendErr) {}
     }
   });
 
@@ -157,6 +178,24 @@ const handleConnection = (ws) => {
 
   ws.on('error', (err) => {
     console.error('[WS] Error:', err.message);
+    const roomId = getUserRoomId(ws);
+    if (roomId) {
+      const userInfo = leaveRoom(roomId, ws);
+      if (userInfo) {
+        broadcastToRoom(roomId, {
+          type: 'system',
+          action: 'user_leave',
+          roomId,
+          username: userInfo.username,
+          users: getRoomUsers(roomId),
+          message: `${userInfo.username} 离开了房间`,
+          timestamp: Date.now(),
+        });
+      }
+    }
+    try {
+      ws.close();
+    } catch (closeErr) {}
   });
 };
 

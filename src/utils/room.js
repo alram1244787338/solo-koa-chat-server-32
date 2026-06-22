@@ -1,10 +1,17 @@
 const rooms = new Map();
 
+const MAX_ROOM_NAME_LENGTH = 50;
+const MAX_USERNAME_LENGTH = 30;
+
 const createRoom = (roomId, roomName = roomId) => {
+  if (!roomId || typeof roomId !== 'string') return false;
+  const actualRoomName = (roomName || roomId).toString();
+  if (actualRoomName.length > MAX_ROOM_NAME_LENGTH) return false;
+
   if (!rooms.has(roomId)) {
     rooms.set(roomId, {
       id: roomId,
-      name: roomName,
+      name: actualRoomName,
       users: new Map(),
       createdAt: Date.now(),
     });
@@ -12,10 +19,16 @@ const createRoom = (roomId, roomName = roomId) => {
   return rooms.get(roomId);
 };
 
-const joinRoom = (roomId, ws, username) => {
-  const room = createRoom(roomId);
+const joinRoom = (roomId, ws, username, roomName = roomId) => {
+  if (!username || typeof username !== 'string') return false;
+  const actualUsername = username.toString();
+  if (actualUsername.length > MAX_USERNAME_LENGTH) return false;
+
+  const room = createRoom(roomId, roomName);
+  if (!room) return false;
+
   room.users.set(ws, {
-    username,
+    username: actualUsername,
     joinedAt: Date.now(),
     lastHeartbeat: Date.now(),
   });
@@ -117,6 +130,10 @@ const cleanupInactiveUsers = (timeoutMs) => {
   return removed;
 };
 
+const _clearAllForTesting = () => {
+  rooms.clear();
+};
+
 module.exports = {
   createRoom,
   joinRoom,
@@ -128,4 +145,7 @@ module.exports = {
   getUserRoomId,
   updateHeartbeat,
   cleanupInactiveUsers,
+  MAX_ROOM_NAME_LENGTH,
+  MAX_USERNAME_LENGTH,
+  _clearAllForTesting,
 };
