@@ -1,0 +1,29 @@
+{
+  "name": "koa-chat-server-32",
+  "version": "1.0.0",
+  "description": "Koa2 + WebSocket 多人实时聊天服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alram1244787338/solo-koa-chat-server-32.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/alram1244787338/solo-koa-chat-server-32/issues"
+  },
+  "homepage": "https://github.com/alram1244787338/solo-koa-chat-server-32#readme",
+  "dependencies": {
+    "@koa/router": "^15.6.0",
+    "koa": "^3.2.1",
+    "koa-bodyparser": "^4.4.1",
+    "ws": "^8.21.0"
+  }
+}
